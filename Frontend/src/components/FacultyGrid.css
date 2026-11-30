@@ -1,4 +1,5 @@
 .facultyCard {
-    height: 300px;
-    overflow: hidden;
+    min-height: 300px;
+    overflow: visible;
+    margin: 10px;
 }

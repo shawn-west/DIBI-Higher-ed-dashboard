@@ -7,13 +7,20 @@ import SearchBar from './components/SearchBar'
 import './App.css'
 import FacultyGrid from './components/FacultyGrid'
 import FilterSection from './components/FilterSection'
+import researchData from '../../Backend/researchers.json'
 import { useEffect } from 'react'
 
 
 function App() {
-  
-  
+
   const [researchers, setResearchers] = useState([]);
+  useEffect(() => {setResearchers(researchData)}, []);
+  const [search, setSearch] = useState("");
+  const searchBarResults = researchers.filter(person => person["Name"].toLowerCase().includes(search.toLowerCase()));
+
+
+
+  /*
   useEffect(() => {
   async function getResearchers() {
     const response = await fetch(
@@ -26,18 +33,21 @@ function App() {
 
   getResearchers();
 }, []);
-  const [search, setSearch] = useState("");
-  const searchBarResults = researchers.filter(person => person["Name"].toLowerCase().includes(search.toLowerCase()));
+ */
+  /*
   console.log(researchers);
   console.log(researchers[0]?.Other_tags);
   console.log(typeof researchers[0]?.Other_tags);
   console.log(Array.isArray(researchers[0]?.Other_tags));
+ */
   return (
   <>
-  <Header></Header>
-  <SearchBar search={search} setSearch={setSearch}></SearchBar>
-  <FilterSection researchers={researchers}></FilterSection>
-  <FacultyGrid searchBarResults={searchBarResults}></FacultyGrid>
+
+    
+    <Header></Header>
+    <SearchBar search={search} setSearch={setSearch}></SearchBar>
+    <FilterSection researchers={researchers}></FilterSection>
+    <FacultyGrid searchBarResults={searchBarResults}></FacultyGrid>
   </>
   )
 }

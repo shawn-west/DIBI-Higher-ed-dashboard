@@ -9,25 +9,23 @@ function FilterSection({researchers}) {
 
 
     return (
-        <div className="m-5 filter-container">
-            <div className="row" >
-                <div className="col">
+            <div className=" filter-container">
+                <div>
                     <FilterSelection label={"universities"} options={universities}></FilterSelection>
                 </div>
-                <div className="col">
+                <div>
                     <FilterSelection label={"expertise"} options={expertise}></FilterSelection>
                 </div>
-                <div className="col">
+                <div>
                     <FilterSelection label={"DIBI Pillar"} options={dibi_pilar}></FilterSelection>
                 </div>
-                <div className="col">
+                <div>
                     <FilterSelection label={"City"} options={city}></FilterSelection>
                 </div>
-                <div className="col">
+                <div>
                     <FilterSelection label={"tag"} options={tags}></FilterSelection>
                 </div>
             </div>
-    </div>
 
     )
 }

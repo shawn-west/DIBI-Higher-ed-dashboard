@@ -14,6 +14,11 @@ df.rename(columns = {'email' : 'Email', 'university type' : 'university_type','d
                     'phone number':'Phone_Number', 'may 9 comment':'May_9th', 'bio link button':'BIO', 'uni link': 'Link', 'related sites': 'Related_Sites'}, 
                     inplace=True)
 
+#df.to_json("researchers.json", orient="records")
+
+print(df.columns)
+
+'''
 # Data Validation before loading into SQL
 missing_columns = df.isna().sum()
 duplicates = df.duplicated().sum()
@@ -45,4 +50,4 @@ with engine.connect() as connection:
     result = connection.execute(text("SELECT COUNT(*) FROM researchers"))
     print(result.scalar())
 
-
+'''

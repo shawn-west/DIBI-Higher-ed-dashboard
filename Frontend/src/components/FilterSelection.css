@@ -1,12 +1,18 @@
-.filter-option {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    padding: 6px 0;
-    cursor: pointer;
+
+.filterDropdown {
+    width: fit-content;
+    position: relative;
+}
+.DropDownImage {
+    width: 20px;
+    height: 20px;
+    margin-left: 30px;
+}
+.labelStyle {
+    text-align: left;
 }
 
-.filter-option input {
-    flex-shrink: 0;
-    margin-top: 5px;
+.filterDropdown input{
+    width: fit-content;
+    position: relative;
 }
