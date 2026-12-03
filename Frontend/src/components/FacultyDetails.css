@@ -1,0 +1,27 @@
+.offcanvas.offcanvas-end.faculty-details {
+    top: 0;
+    width: 53vw;
+    height: 100vh;
+    flex-shrink: 0;
+    overflow-y: auto;
+}
+.offcanvas-header {
+    padding: 30px;
+}
+
+.offcanvas-body {
+    padding: 30px;
+    overflow-y: auto;
+}
+
+.inner_dialog_element {
+    margin-bottom: 30px;
+    line-height: 1.8;
+    text-align: left;
+}
+
+@media (max-width: 768px) {
+    .faculty-details {
+        --bs-offcanvas-width: 100vw;
+    }
+}

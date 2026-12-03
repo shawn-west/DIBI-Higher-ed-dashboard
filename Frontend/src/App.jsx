@@ -7,6 +7,7 @@ import SearchBar from './components/SearchBar'
 import './App.css'
 import FacultyGrid from './components/FacultyGrid'
 import FilterSection from './components/FilterSection'
+import FacultyDetails from './components/FacultyDetails'
 import researchData from '../../Backend/researchers_with_id.json'
 import { useEffect } from 'react'
 
@@ -14,6 +15,7 @@ import { useEffect } from 'react'
 function App() {
 
   const [researchers, setResearchers] = useState([]);
+  const [selectedPerson, setClick] = useState(null);
   useEffect(() => {setResearchers(researchData)}, []);
   const [search, setSearch] = useState("");
   const searchBarResults = researchers.filter(person => person["Name"].toLowerCase().includes(search.toLowerCase()));
@@ -54,7 +56,8 @@ function App() {
     <Header></Header>
     <SearchBar search={search} setSearch={setSearch}></SearchBar>
     <FilterSection researchers={researchers} checkbox_items={checkbox_items} setCheckbox={setCheckbox}></FilterSection>
-    <FacultyGrid researchers={checkBoxResults} />
+    <FacultyGrid researchers={checkBoxResults} setClick={setClick}/>
+    <FacultyDetails selectedPerson={selectedPerson} setClick={setClick}/>
   </>
   )
 }
