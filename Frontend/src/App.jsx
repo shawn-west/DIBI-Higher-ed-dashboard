@@ -7,7 +7,7 @@ import SearchBar from './components/SearchBar'
 import './App.css'
 import FacultyGrid from './components/FacultyGrid'
 import FilterSection from './components/FilterSection'
-import researchData from '../../Backend/researchers.json'
+import researchData from '../../Backend/researchers_with_id.json'
 import { useEffect } from 'react'
 
 
@@ -17,14 +17,20 @@ function App() {
   useEffect(() => {setResearchers(researchData)}, []);
   const [search, setSearch] = useState("");
   const searchBarResults = researchers.filter(person => person["Name"].toLowerCase().includes(search.toLowerCase()));
-  const [checkbox_items, setCheckbox] = useState([]);
+  const [checkbox_items, setCheckbox] = useState({});
+  const normalize = value =>
+    (value ?? "")
+        .toLowerCase()
+        .trim()
+        .replace(/\s+/g, " ");
   const checkBoxResults = searchBarResults.filter(person =>
-    checkbox_items.length === 0 ||
-    checkbox_items.some(item =>
-        person[label]?.toLowerCase() === item.toLowerCase()
+    Object.entries(checkbox_items).every(([column, selected]) =>
+        selected.length === 0 ||
+        selected.some(item =>
+            normalize(person[column]) === normalize(item)
+        )
     )
 );
-
 
   /*
   useEffect(() => {
@@ -40,12 +46,7 @@ function App() {
   getResearchers();
 }, []);
  */
-  /*
-  console.log(researchers);
-  console.log(researchers[0]?.Other_tags);
-  console.log(typeof researchers[0]?.Other_tags);
-  console.log(Array.isArray(researchers[0]?.Other_tags));
- */
+ 
   return (
   <>
 

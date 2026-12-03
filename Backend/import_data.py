@@ -13,8 +13,9 @@ df.rename(columns = {'email' : 'Email', 'university type' : 'university_type','d
                     'country' : 'Country', 'Location based research in' : 'Location', 'self identified expertise areas' : 'Self_identified_expertise',
                     'phone number':'Phone_Number', 'may 9 comment':'May_9th', 'bio link button':'BIO', 'uni link': 'Link', 'related sites': 'Related_Sites'}, 
                     inplace=True)
+df.insert(0, "Researcher_ID", range(1, len(df) + 1))
 
-#df.to_json("researchers.json", orient="records")
+df.to_json("researchers_with_id.json", orient="records")
 
 print(df.columns)
 
