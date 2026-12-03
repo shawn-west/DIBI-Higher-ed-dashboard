@@ -1,18 +1,41 @@
 
-.filterDropdown {
-    width: fit-content;
-    position: relative;
+.filterDropdown-menu {
+
+    position: absolute;
+    width: 300px;
+    height: 400px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: clip;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: left;
+    z-index: 3000;
+    border: 1px solid #ddd;
+    background-color: white;
+    border-radius: 8px;
+    max-height: auto;
+    overflow-y: auto;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    justify-content: left;
+    text-align: left;
+    padding-left: 10px;
+    padding-top: 10px;
+    padding-right: 10px;
+    box-sizing: border-box;
+    
+
+
 }
+
 .DropDownImage {
     width: 20px;
     height: 20px;
     margin-left: 30px;
 }
-.labelStyle {
-    text-align: left;
-}
 
-.filterDropdown input{
-    width: fit-content;
-    position: relative;
+.CheckboxLabel{
+    padding-left: 10px;
+
 }

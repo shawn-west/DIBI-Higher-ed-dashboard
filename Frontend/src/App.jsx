@@ -17,7 +17,13 @@ function App() {
   useEffect(() => {setResearchers(researchData)}, []);
   const [search, setSearch] = useState("");
   const searchBarResults = researchers.filter(person => person["Name"].toLowerCase().includes(search.toLowerCase()));
-
+  const [checkbox_items, setCheckbox] = useState([]);
+  const checkBoxResults = searchBarResults.filter(person =>
+    checkbox_items.length === 0 ||
+    checkbox_items.some(item =>
+        person[label]?.toLowerCase() === item.toLowerCase()
+    )
+);
 
 
   /*
@@ -46,8 +52,8 @@ function App() {
     
     <Header></Header>
     <SearchBar search={search} setSearch={setSearch}></SearchBar>
-    <FilterSection researchers={researchers}></FilterSection>
-    <FacultyGrid searchBarResults={searchBarResults}></FacultyGrid>
+    <FilterSection researchers={researchers} checkbox_items={checkbox_items} setCheckbox={setCheckbox}></FilterSection>
+    <FacultyGrid researchers={checkBoxResults} />
   </>
   )
 }

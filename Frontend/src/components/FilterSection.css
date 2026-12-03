@@ -1,5 +1,7 @@
 .filter-container {
     display: flex;
+    top: 20px;
+    position: relative;
     justify-content: center;
     align-items: center;
     flex-wrap: wrap;
@@ -10,18 +12,4 @@
     box-sizing: border-box;
    
     
-}
-
-.filter-dropdown {
-    position: relative;
-    top: 100%;
-    left: 0;
-    width: 100%;
-    z-index: 1000;
-    background-color: white;
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    max-height: auto;
-    overflow-y: auto;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 }
