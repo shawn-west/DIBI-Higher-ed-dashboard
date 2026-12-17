@@ -4,7 +4,7 @@ from sqlalchemy import URL
 import pyodbc
 import os
 from dotenv import load_dotenv
-
+'''
 
 df = pd.read_csv("researchers.csv")
 
@@ -17,9 +17,10 @@ df.insert(0, "Researcher_ID", range(1, len(df) + 1))
 
 df.to_json("researchers_with_id.json", orient="records")
 
+df = pd.read_json("Backend/researchers_with_id.json")
 print(df.columns)
 
-'''
+
 # Data Validation before loading into SQL
 missing_columns = df.isna().sum()
 duplicates = df.duplicated().sum()

@@ -45,7 +45,7 @@ function FilterSelection({
                     ).map(selected_item => (
                         <label
                             key={selected_item}
-                            className="CheckboxLabel"
+                            className="CheckboxLabel dropdown-option"
                             
                         >
                             <input
@@ -62,7 +62,12 @@ function FilterSelection({
                                     };
                                 })}
                             />
-                             &nbsp;{selected_item}
+                             <span
+                                className="dropdown-option-text"
+                                title={selected_item}
+                            >
+                                {selected_item}
+                            </span>
                         </label>
                     ))}
                 </div>
