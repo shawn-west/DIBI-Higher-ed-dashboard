@@ -2,7 +2,7 @@
 
 import json
 from pathlib import Path
-
+from database import load_dataset
 from transform import transform_dataset
 
 
@@ -40,12 +40,18 @@ def main():
     dataset = extract_data(DATA_PATH)
     result = transform_dataset(dataset)
 
+
     print("===== Transformation Summary =====")
     print(json.dumps(result["summary"], indent=4))
-
+    
     print("===== Transformation Errors =====")
     print(json.dumps(result["errors"], indent=4))
+    
+    loaded_count = load_dataset(result["researchers"])
 
+
+    print("===== Loading Summary =====")
+    print(f"Successfully loaded {loaded_count} researchers")
 
 if __name__ == "__main__":
     main()

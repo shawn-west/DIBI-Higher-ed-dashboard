@@ -9,6 +9,27 @@ from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).resolve().parent / ".env")
 
+RELATIONSHIP_CONFIG = {
+    "expertise": {
+        "table": "expertise",
+        "id_column": "expertise_id",
+        "value_column": "category_name",
+        "junction": "researcher_expertise"
+    },
+    "tags": {
+        "table": "tags",
+        "id_column": "tag_id",
+        "value_column": "tag_name",
+        "junction": "researcher_tags"
+    },
+    "pillars": {
+        "table": "pillars",
+        "id_column": "pillar_id",
+        "value_column": "pillar_name",
+        "junction": "researcher_pillars"
+    }
+}
+
 
 def get_connection() -> psycopg.Connection:
     """Establish a PostgreSQL connection using environment variables.
@@ -215,3 +236,148 @@ def update_researcher(
             raise LookupError("Researcher not found")
 
         return result[0]
+def sync_relationship(
+    conn: psycopg.Connection,
+    researcher_id: int,
+    values: list[str],
+    relationship_type: str
+) -> None:
+    """Replace a researcher's associations for a relationship type.
+
+    Args:
+        conn: An active PostgreSQL connection.
+        researcher_id: The permanent researcher ID.
+        values: The complete list of relationship values.
+        relationship_type: Expertise, tags or pillars.
+
+    Raises:
+        ValueError: If the relationship type is unsupported.
+    """
+    if relationship_type not in RELATIONSHIP_CONFIG:
+        raise ValueError("Unsupported relationship type")
+
+    config = RELATIONSHIP_CONFIG[relationship_type]
+
+    table = sql.Identifier(config["table"])
+    id_column = sql.Identifier(config["id_column"])
+    value_column = sql.Identifier(config["value_column"])
+    junction = sql.Identifier(config["junction"])
+
+    with conn.cursor() as cursor:
+        cursor.execute(
+            sql.SQL("""
+                DELETE FROM {}
+                WHERE researcher_id = %s
+            """).format(junction),
+            (researcher_id,)
+        )
+
+        for value in dict.fromkeys(values):
+            cursor.execute(
+                sql.SQL("""
+                    INSERT INTO {} ({})
+                    VALUES (%s)
+                    ON CONFLICT ({})
+                    DO UPDATE SET {} = EXCLUDED.{}
+                    RETURNING {}
+                """).format(
+                    table,
+                    value_column,
+                    value_column,
+                    value_column,
+                    value_column,
+                    id_column
+                ),
+                (value,)
+            )
+
+            relationship_id = cursor.fetchone()[0]
+
+            cursor.execute(
+                sql.SQL("""
+                    INSERT INTO {} (researcher_id, {})
+                    VALUES (%s, %s)
+                """).format(junction, id_column),
+                (researcher_id, relationship_id)
+            )
+def load_dataset(researchers: list[dict]) -> int:
+    """Load validated researchers in a single transaction.
+
+    Args:
+        researchers: A list of transformed researcher records.
+
+    Returns:
+        The number of successfully committed researchers.
+
+    Raises:
+        psycopg.Error: If a database operation fails.
+    """
+    with get_connection() as conn:
+        for researcher in researchers:
+
+            university_id = upsert_university(
+                conn,
+                researcher["university"]
+            )
+
+            researcher_id = upsert_researcher(
+                conn,
+                researcher,
+                university_id
+            )
+        sync_researcher_sequence(conn)
+
+        for field, relationship_type in (
+            ("expertise_categories", "expertise"),
+            ("tags", "tags"),
+            ("pillars", "pillars")
+        ):
+            sync_relationship(
+                conn,
+                researcher_id,
+                researcher[field],
+                relationship_type
+            )
+
+    return len(researchers)
+
+def sync_researcher_sequence(conn: psycopg.Connection) -> None:
+    """Synchronize the researcher identity sequence with existing IDs.
+
+    Args:
+        conn: An active PostgreSQL connection.
+    """
+    with conn.cursor() as cursor:
+        cursor.execute("""
+            LOCK TABLE researchers IN ACCESS EXCLUSIVE MODE
+        """)
+
+        cursor.execute("""
+            SELECT MAX(researcher_id)
+            FROM researchers
+        """)
+
+        max_id = cursor.fetchone()[0]
+
+        if max_id is None:
+            return
+
+        cursor.execute("""
+            SELECT nextval(
+                pg_get_serial_sequence(
+                    'researchers', 'researcher_id'
+                )
+            )
+        """)
+
+        sequence_value = cursor.fetchone()[0]
+
+        cursor.execute("""
+            SELECT setval(
+                pg_get_serial_sequence(
+                    'researchers', 'researcher_id'
+                ),
+                %s,
+                true
+            )
+        """, (max(max_id, sequence_value),))
