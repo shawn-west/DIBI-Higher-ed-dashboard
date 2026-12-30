@@ -3,8 +3,10 @@
 import os
 import psycopg
 from psycopg import sql
+from psycopg.rows import dict_row
 from pathlib import Path
 from dotenv import load_dotenv
+from pgvector.psycopg import register_vector
 
 
 load_dotenv(Path(__file__).resolve().parent / ".env")
@@ -314,30 +316,27 @@ def load_dataset(researchers: list[dict]) -> int:
     """
     with get_connection() as conn:
         for researcher in researchers:
-
             university_id = upsert_university(
-                conn,
-                researcher["university"]
+                conn, researcher["university"]
             )
 
             researcher_id = upsert_researcher(
-                conn,
-                researcher,
-                university_id
+                conn, researcher, university_id
             )
-        sync_researcher_sequence(conn)
 
-        for field, relationship_type in (
-            ("expertise_categories", "expertise"),
-            ("tags", "tags"),
-            ("pillars", "pillars")
-        ):
-            sync_relationship(
-                conn,
-                researcher_id,
-                researcher[field],
-                relationship_type
-            )
+            for field, relationship_type in (
+                ("expertise_categories", "expertise"),
+                ("tags", "tags"),
+                ("pillars", "pillars")
+            ):
+                sync_relationship(
+                    conn,
+                    researcher_id,
+                    researcher[field],
+                    relationship_type
+                )
+
+        sync_researcher_sequence(conn)
 
     return len(researchers)
 
@@ -381,3 +380,96 @@ def sync_researcher_sequence(conn: psycopg.Connection) -> None:
                 true
             )
         """, (max(max_id, sequence_value),))
+def get_embedding_sources(conn: psycopg.Connection) -> list[dict]:
+    """Retrieve researcher fields required for embedding generation."""
+
+    query = """
+        SELECT
+            r.researcher_id,
+            STRING_AGG(
+                e.category_name, ', ' ORDER BY e.category_name
+            ) AS expertise_categories,
+            r.key_terms,
+            r.self_identified_expertise
+        FROM researchers r
+        LEFT JOIN researcher_expertise re
+            ON r.researcher_id = re.researcher_id
+        LEFT JOIN expertise e
+            ON re.expertise_id = e.expertise_id
+        GROUP BY
+            r.researcher_id,
+            r.key_terms,
+            r.self_identified_expertise
+        ORDER BY r.researcher_id;
+    """
+
+    with conn.cursor(row_factory=dict_row) as cursor:
+        cursor.execute(query)
+        return cursor.fetchall()
+    
+def upsert_embeddings(conn: psycopg.Connection,embeddings: list[dict]) -> int:
+    """Insert or update researcher embeddings.
+
+    Args:
+        conn: An active PostgreSQL connection.
+        embeddings: Generated researcher field embeddings.
+
+    Returns:
+        Number of embeddings processed.
+    """
+    register_vector(conn)
+
+    query = """
+        INSERT INTO researcher_embeddings (
+            researcher_id,
+            field_name,
+            embedding,
+            model_version
+        )
+        VALUES (%s, %s, %s, %s)
+        ON CONFLICT (researcher_id, field_name)
+        DO UPDATE SET
+            embedding = EXCLUDED.embedding,
+            model_version = EXCLUDED.model_version,
+            updated_at = CURRENT_TIMESTAMP;
+    """
+
+    values = [
+        (
+            item["researcher_id"],
+            item["field_name"],
+            item["embedding"],
+            item["model_version"]
+        )
+        for item in embeddings
+    ]
+
+    with conn.cursor() as cursor:
+        cursor.executemany(query, values)
+
+    return len(values)
+
+def delete_embedding(
+    conn: psycopg.Connection,
+    researcher_id: int,
+    field_name: str
+) -> bool:
+    """Delete an embedding associated with a researcher field.
+
+    Args:
+        conn: An active PostgreSQL connection.
+        researcher_id: Unique researcher identifier.
+        field_name: Field associated with the embedding.
+
+    Returns:
+        Whether an embedding was deleted.
+    """
+    query = """
+        DELETE FROM researcher_embeddings
+        WHERE researcher_id = %s
+        AND field_name = %s;
+    """
+
+    with conn.cursor() as cursor:
+        cursor.execute(query, (researcher_id, field_name))
+        return cursor.rowcount > 0

@@ -1,5 +1,5 @@
 import pytest
-from database import upsert_researcher, update_researcher, upsert_university, get_connection,sync_relationship, load_dataset
+from database import upsert_researcher, update_researcher, upsert_university, get_connection,sync_relationship, load_dataset, delete_embedding
 from psycopg.errors import NotNullViolation
 from psycopg import sql
 from uuid import uuid4
@@ -499,6 +499,39 @@ def test_dataset_atomicity(failure_index):
     after = get_database_snapshot()
 
     assert before == after
+def test_delete_embedding(db_connection):
+    """Verify that deleting an embedding preserves other embeddings."""
 
+    researcher_id = 1
 
-    
+    result = delete_embedding(
+        db_connection, researcher_id, "key_terms"
+    )
+
+    assert result is True
+
+    with db_connection.cursor() as cursor:
+        cursor.execute(
+            """
+            SELECT field_name
+            FROM researcher_embeddings
+            WHERE researcher_id = %s;
+            """,
+            (researcher_id,)
+        )
+
+        remaining_fields = {
+            row[0] for row in cursor.fetchall()
+        }
+
+    assert "key_terms" not in remaining_fields
+    assert "expertise_categories" in remaining_fields
+
+def test_delete_embedding_nonexistent(db_connection):
+    """Verify that deleting a nonexistent embedding returns False."""
+
+    result = delete_embedding(
+        db_connection, 1, "self_identified_expertise"
+    )
+
+    assert result is False
